@@ -1,114 +1,161 @@
-**UPDATE v6.1:** See [README_FIRST.md](README_FIRST.md) for simplified sign-in, email verification, and administrator SMTP testing.
+# ☁️ Cloud Security Command Center (CSCC)
 
-# Cloud Security Command Center v6 — polished local-first dashboard
+**A local-first security dashboard for exploring cloud security risks, reviewing findings, and learning how security teams organise their work.**
 
-**Start here:** [UPGRADE_FROM_V5.md](UPGRADE_FROM_V5.md) to preserve existing accounts, SMTP email OTP and data; [V6_FINAL_CHECKLIST.md](V6_FINAL_CHECKLIST.md) for demonstration.
+Cloud Security Command Center (CSCC) is a hands-on project built to bring useful security information into one place. It combines a local dashboard, configuration scanning, imported security reports, and a SQLite database — so you can explore the workflow without needing a paid cloud account.
 
-**Run:** `node --env-file-if-exists=.env server.mjs` (Node.js 22.13+). No `npm install` required.
-
-**What's new:** a simplified v6 Overview with project-specific metrics, severity chart, risk remediation guidance, recent local activity, SQLite and email-OTP configuration status, and collapsible advanced modules. All guided-demo records are fictional.
+> **Project status:** Working local prototype. It is not a production cloud security platform, and it does not continuously monitor or change live cloud infrastructure.
 
 ---
 
-# Cloud Security Command Center v5 — Guided Demo + Full Local Dashboard
+## 👋 What can I do with it?
 
-This version adds an **opt-in, separately isolated fictional Example Company workspace**, beginner-guided steps, a priority list, and a shorter main menu with advanced modules grouped together. It preserves v4 functionality and your v3 email-OTP account system.
+- **Sign in locally** and manage a user account.
+- **Organise projects and assets** in a single dashboard.
+- **Scan configuration files** for selected security issues.
+- **Review findings and vulnerabilities**, including severity and remediation guidance.
+- **Import reports** from supported tools such as Trivy and Checkov.
+- **Explore activity and scan trends** through the dashboard.
+- **Keep local records** in SQLite, including review-status changes.
+- **Try the guided demo** using clearly labelled fictional data.
 
-This version restores the **original project's module structure** (Projects, Assets, Findings, Vulnerabilities, Network, Containers, Infrastructure, Kubernetes, Events, Monitoring, Compliance) while **preserving the v3 email-OTP and local-authentication backend**. It also retains Scan Lab, Settings, and beginner guidance.
+The goal is simple: make security findings easier to understand, investigate, and track — without pretending that a local prototype is connected to a real cloud estate.
 
-The original Manus source is included as `reference/original-manus-source.zip` for reference only. The running v4 dashboard is a lightweight standalone adaptation, **not a pixel-identical copy of the original React codebase**. It does not require Manus, npm install, MySQL, Docker, or any cloud account.
+## 🧰 Built with
 
-## Start on Windows 11
-
-1. Extract this ZIP, open the folder containing `server.mjs` in VS Code.
-2. Node.js **22.13+** (your Node.js 24.15 is supported).
-3. If creating accounts using email OTP, configure `.env` using `.env.example`. Keep credentials private.
-4. Run:
-
-   ```powershell
-   node --env-file-if-exists=.env server.mjs
-   ```
-
-5. Open the local address shown (normally `http://localhost:3000`). If port 3000 is occupied, use the port shown in your terminal.
-
-**No `npm install` needed.** `npm test` is optional and runs tests only.
-
-## If you already use v3: preserve your account and data
-
-Stop the **old server before copying**. Copy the complete `data` folder from v3 (especially `data/command-center.sqlite` and any SQLite journal files) into this new v5 folder. Also copy your own `.env` file from v3 into v4. **Never upload `.env`, recovery codes, or your database to a public GitHub repo.**
-
-Start v5. Database migrations automatically add the new project, asset, vulnerabilities, report and policy tables, without deleting existing users or login settings. Existing findings/scans will be assigned to the first local project for each user the first time they open the full dashboard.
-
-If you'd prefer a fresh account, don't copy any data and use first-run registration again.
-
-## What works
-
-| Area | Actual functionality |
+| Part | Technology |
 |---|---|
-| Authentication | Existing v3 email-OTP registration, two-step login, optional owner offline-TOTP, app password SMTP, per-user access, logout and password recovery |
-| Projects | Create LOCAL/AWS/AZURE/GCP/KUBERNETES-labeled projects; project-specific inventory/findings/reports |
-| Assets | Add and edit manual local inventory; import scanned inventory; save owner and tags |
-| Findings | Inspect local scan findings and JSON-imported issues; review statuses, remediation guidance; CSV export |
-| Vulnerabilities | Import Trivy JSON, review package CVEs and affected image targets; status updates; CSV export |
-| Network | Filter network-related observations from saved scans / imported reports |
-| Containers | Filter container observations and display Trivy import history |
-| Infrastructure | Filter IaC observations and show Checkov import history |
-| Kubernetes | Show relevant YAML pattern results; no cluster connection |
-| Events | Audit history for project and account actions |
-| Monitoring | Local scan trend visualization and severity breakdown |
-| Compliance | Configurable metadata policies for owner, environment, cost-center; inventory-tag coverage only |
-| Data Sources | Import compatible AWS Boto3 collector, Trivy, Checkov JSON reports up to 2 MB |
-| Settings | Manage account details, password change, admin user list and activity notifications (v3 functionality) |
+| Runtime / backend | Node.js (ES modules) |
+| Frontend | HTML, CSS, JavaScript |
+| Local database | SQLite |
+| Authentication | Local account system, password security, optional email OTP / authenticator support |
+| Security inputs | Configuration scanner, Trivy JSON, Checkov JSON, optional AWS inventory collector |
+| Tests | Node.js built-in test runner |
 
-## Crucial safety / project scope
+## 🚀 Run it locally
 
-- **No live cloud monitoring:** AWS/Azure/GCP/Kubernetes connections are not set up. Labels such as `AWS` designate a project environment, not a connection.
-- **No automatic remediation:** Updating statuses and tags changes SQLite records only. Nothing modifies your infrastructure.
-- **No fake live telemetry:** Training examples are labeled; imported JSON is a scanner observation and must be independently verified.
-- **No true compliance certification:** Tag coverage is **not** a CIS/NIST/SOC 2 security posture score.
-- **No hosted AI assistant:** AI remediation and multi-cloud analytics from the original concept are future work; current recommendations are rule-based.
-- **Email OTP requires internet:** Core local scanner and reports work without internet after sign-in, but email authentication needs SMTP and network. Owner authenticator fallback can work offline.
+### Requirements
 
-## Import reports
+- Windows 11, macOS, or Linux
+- **Node.js 22.13 or newer** (Node.js 24 is supported)
 
-Open **Data Sources** after login and choose a project. Supported JSON report formats:
+No `npm install` is required for the current version.
 
-- **AWS inventory**: run optional `python tools/collect_aws_inventory.py --region us-east-1 --output aws-inventory.json` using AWS credentials configured by your normal credential chain. Requires `boto3`. The script makes *read-only API calls*; do not paste credentials into the dashboard.
-- **Trivy**: `trivy image --format json --output trivy.json IMAGE_NAME` (requires Trivy installed separately).
-- **Checkov**: `checkov -d PATH_TO_IAC -o json > checkov.json` (requires Checkov installed separately).
+### 1. Get the project
 
-Each import replaces previous data from that same scanner source in the selected project, leaving other sources intact. Imported data may have false positives. Do not assume a green status means the real cloud environment is secured.
+Clone the repository:
 
-## Testing
+```bash
+git clone https://github.com/suhanabegum143/cloud-security-command-center-.git
+cd cloud-security-command-center-
+```
+
+Or download the repository as a ZIP and extract it.
+
+### 2. Start the server
+
+From the project folder, run:
+
+```bash
+node --env-file-if-exists=.env server.mjs
+```
+
+On Windows, you can also use `START_WINDOWS.bat` if you prefer launching it that way.
+
+### 3. Open the dashboard
+
+Visit:
+
+```text
+http://localhost:3000
+```
+
+If port 3000 is already in use, check the terminal for the port the server selected.
+
+### 4. Optional: configure email
+
+Email-based verification and notifications need SMTP settings. Start with the example file:
 
 ```powershell
+Copy-Item .env.example .env
+```
+
+Then edit `.env` with your own SMTP details. **Never commit or share your real `.env` file, app passwords, recovery codes, or database.** The repository's `.env.example` contains placeholders only.
+
+For the simplified sign-in flow and administrator SMTP test, see [README_FIRST.md](README_FIRST.md).
+
+## 🔍 What is included?
+
+| Area | What it does |
+|---|---|
+| Overview | Displays project-level summaries, severity breakdowns, recent activity, and scan information |
+| Scan Center | Runs the available local configuration checks |
+| Risks & Fixes | Helps review findings, their severity, and suggested remediation |
+| Assets & Projects | Stores local project and asset information |
+| Vulnerabilities | Supports reviewing imported vulnerability data |
+| Data imports | Accepts supported AWS inventory, Trivy, and Checkov JSON reports |
+| Events & Reports | Shows locally recorded activity and report information |
+| Settings | Provides account and application configuration options |
+
+Exact modules and available actions depend on the selected project and the data you have added.
+
+## 🧪 Importing reports
+
+CSCC can work with reports produced by external tools. Those tools may need to be installed separately.
+
+- **Trivy:** export an image scan as JSON, for example:
+  ```bash
+  trivy image --format json --output trivy.json IMAGE_NAME
+  ```
+- **Checkov:** export an IaC scan as JSON, for example:
+  ```bash
+  checkov -d PATH_TO_IAC -o json > checkov.json
+  ```
+- **AWS inventory:** an optional Python collector is provided in `tools/`. It requires `boto3` and AWS credentials configured through the normal AWS credential chain. Its API calls are read-only.
+
+Import the generated report through the dashboard's data-source/import area. Review the results rather than treating every tool output as automatically correct; scanners can produce false positives and may miss issues.
+
+## 🎭 Want to see it without connecting a cloud account?
+
+Use the guided demo inside the dashboard. It creates a separate **fictional Example Company** workspace with sample assets, findings, vulnerabilities, and scan records.
+
+Demo data is labelled as training/demo content. It is there to help you explore the interface and demonstrate the workflow — it is not real cloud inventory, live telemetry, or evidence of an actual security incident.
+
+## ✅ Run the tests
+
+```bash
+npm test
+```
+
+Or run the test files directly:
+
+```bash
 node --test prototype.test.mjs dashboard.test.mjs
 ```
 
-The automated tests check account setup with TOTP, authentication guards, local scans, project isolation, asset creation/metadata updates, vulnerability status changes, and report import. SMTP relay tests were performed on the previous v3 base; real Gmail delivery still depends on your credentials and network.
+The automated tests cover selected application behaviour. They do not prove that every browser workflow, SMTP provider, or external cloud integration works in every environment. Real email delivery depends on your SMTP configuration and network.
 
-Browser navigation screenshots could not be captured in this environment because browser navigation to localhost was blocked. Please verify the interface in Chrome on your Windows laptop.
+## 🔐 Important security notes
 
-## Show the finished prototype with sample data (recommended)
+A few things worth being clear about:
 
-1. Sign in, open **Overview** and click **Load guided demo** (or **Load example company**).
-2. The app creates a **separate, fictional project** named `Guided Demo · Example Company`. This is a one-click, opt-in action: it never changes a real project.
-3. Use the **project dropdown** at the top to switch back to `Local Security Lab` or another real workspace.
-4. The demo includes 8 fictional assets, 9 sample findings (various severity levels), 4 invented vulnerability IDs, and 3 illustrative scan records. Sources show `TRAINING`/`DEMO`.
-5. Visit **Assets**, **Findings**, **Network**, **Vulnerabilities**, **Monitoring**, and **Compliance**. Change a review status and reopen the page to show that SQLite saved your change.
-6. The demo can be cleared with **Settings → Clear training examples** while the sample project is selected. It never deletes real project data.
+- **Local-first means local-first:** the dashboard stores its application data in a local SQLite database.
+- **No live cloud connection by default:** project labels such as AWS, Azure, GCP, or Kubernetes do not mean that CSCC is connected to those environments.
+- **No automatic remediation:** changing a finding's status or editing an asset updates local application records. It does not modify cloud resources.
+- **No compliance certification:** policy and tag summaries are learning and tracking aids, not CIS, NIST, SOC 2, or other formal compliance assessments.
+- **Email features need an external SMTP service:** the core local dashboard can run without email delivery, but email verification and notifications require network access and valid configuration.
+- **Protect local data:** keep `.env`, SQLite database files, logs, and recovery codes out of public repositories.
 
-**Important:** All example records are invented for teaching, not genuine scanner reports, CVE IDs, live network traffic, or evidence of a real breach. Choosing *Resolved* means only that you marked an item reviewed; it never changes infrastructure.
+## 🗺️ Project scope and future direction
 
-## Simple demonstration script
+CSCC is a learning and portfolio project focused on making security workflows understandable and demonstrable. Possible next steps include stronger automated test coverage, clearer scan provenance, additional report formats, and carefully scoped cloud integrations.
 
-- “The dashboard is secured using email OTP. The data stays in a SQLite database on my laptop.”
-- “I can load a clearly marked fictional example company without a cloud subscription.”
-- “The **Assets** page shows what resources are tracked, and **Findings** explains configuration risks.”
-- “I can change a finding from Open to Investigating, and that decision persists in SQLite.”
-- “**Monitoring** is a chart of stored scans, not a live cloud monitoring connection.”
-- “I can scan pasted configuration or import JSON exports from real read-only scanning tools, when available.”
+Any future integration should be explicitly configured and clearly distinguish live results from imported or sample data.
 
-### Getting a fast start from your existing v4 account
+## 🤝 Feedback
 
-**Stop the v4 server first.** Copy the *entire* v4 `data` directory and your private `.env` into the new v5 folder. Do not delete the previous folder. Run `node --env-file-if-exists=.env server.mjs`; no npm packages are needed. Open http://localhost:3000. Never upload `.env`, the SQLite database, or recovery codes to a public repository.
+Found a bug or have an idea? Feel free to open a GitHub issue with steps to reproduce it, the expected behaviour, and what happened instead. Please remove passwords, tokens, email app passwords, and personal data before sharing logs or screenshots.
+
+---
+
+**Built as a practical project to learn, experiment, and make cloud security workflows a little easier to explore.** 🔐
