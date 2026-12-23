@@ -1,0 +1,15 @@
+{
+  "name": "cloud-security-command-center-v6-1",
+  "version": "6.1.0",
+  "private": true,
+  "type": "module",
+  "description": "CSCC v6.1: simpler password login, email-verified registration, administrator SMTP test, local-first SQLite dashboard",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.mjs",
+    "dev": "node --env-file-if-exists=.env --watch server.mjs",
+    "test": "node --test prototype.test.mjs dashboard.test.mjs"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  }
+}

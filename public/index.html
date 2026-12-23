@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#0b1220" />
+  <meta name="description" content="CSCC: a local-first security learning and scanning prototype" />
+  <title>CSCC v6 — Cloud Security Command Center</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/style.css?v=6" />
+  <script src="/app.js" defer></script>
+  <script src="/full-dashboard.js?v=6" defer></script>
+</head>
+<body>
+  <div id="toast" role="status" aria-live="polite" class="toast" hidden></div>
+  <main id="auth" class="auth-shell" hidden>
+    <section class="auth-side">
+      <div class="brand brand-lg"><span class="brand-mark">⬡</span><span>CSCC <small>LOCAL EDITION</small></span></div>
+      <div class="auth-side-content">
+        <span class="eyebrow">YOUR SECURITY WORKSPACE</span>
+        <h1>Understand security.<br/><span>Take action.</span></h1>
+        <p>One clear place to review configuration risks, learn remediation steps, and track progress — even without internet or a cloud account.</p>
+        <div class="auth-feature"><span class="feature-icon">01</span><div><strong>Secure account access</strong><small>Strong passwords and one-time email verification for registration</small></div></div>
+        <div class="auth-feature"><span class="feature-icon">02</span><div><strong>Private by design</strong><small>Runs on this laptop with local SQLite</small></div></div>
+        <div class="auth-feature"><span class="feature-icon">03</span><div><strong>Made for learning</strong><small>Plain-language findings with actionable guidance</small></div></div>
+      </div>
+      <div class="side-bottom">NO MANUS ACCOUNT NEEDED · EMAIL CODES REQUIRE INTERNET</div>
+    </section>
+    <section class="auth-form-shell">
+      <div class="mobile-brand brand"><span class="brand-mark">⬡</span><span>CSCC LOCAL</span></div>
+      <div class="auth-form-card">
+        <div class="pill"><span class="pulse"></span> LOCAL SECURITY PROTOTYPE</div>
+        <div id="auth-error" class="notice error" role="alert" hidden></div>
+        <section id="auth-setup" class="auth-stage" hidden>
+          <h2>Create your workspace</h2><p class="muted">Create your administrator account. Email verification is used when SMTP is configured; offline authenticator setup remains as a fallback.</p><p id="setup-smtp-status" class="notice error" hidden>SMTP is not configured. Add your Gmail App Password to .env and restart for email verification.</p>
+          <form id="setup-form" class="form-stack">
+            <label>Display name<input id="setup-name" required minlength="2" maxlength="80" autocomplete="name" placeholder="Your name" /></label>
+            <label>Email address<input id="setup-email" required type="email" autocomplete="username" placeholder="you@example.com" /></label>
+            <label>Password <span class="muted mini">12+ characters</span><div class="input-combo"><input id="setup-password" required type="password" minlength="12" maxlength="128" autocomplete="new-password" placeholder="Choose a strong password" /><button type="button" class="input-addon" data-show="setup-password" aria-label="Show or hide password">Show</button></div></label>
+            <div class="strength-wrap"><div class="strength-bars"><i></i><i></i><i></i><i></i></div><span id="password-strength" class="tiny muted">Password strength: enter a password</span></div>
+            <ul class="password-tips"><li>12+ characters; a long passphrase works well</li><li>Avoid names, common phrases and predictable sequences</li></ul>
+            <label>Confirm password<input id="setup-confirm" required type="password" autocomplete="new-password" placeholder="Re-enter your password" /></label>
+            <button type="button" id="generate-password" class="subtle-link">Generate a strong password</button>
+            <button type="submit" class="button primary full">Continue to verification <span>→</span></button>
+          </form>
+        </section>
+        <section id="auth-enroll" class="auth-stage" hidden>
+          <div class="step-tag">STEP 2 OF 2 · ACCOUNT VERIFICATION</div>
+          <h2 id="enroll-title">Connect your authenticator</h2>
+          <p class="muted" id="enroll-help">For offline mode, open an authenticator app and choose Add account → Enter a setup key.</p>
+          <div class="secret-panel" id="totp-panel"><span class="tiny muted">ACCOUNT TYPE: TIME-BASED · 6 DIGITS</span><code id="totp-secret"></code><button type="button" id="copy-secret" class="button secondary small">Copy setup key</button></div>
+          <form id="enroll-form" class="form-stack">
+            <label>Enter the current six-digit code<input id="enroll-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" minlength="6" autocomplete="one-time-code" required placeholder="000000" /></label>
+            <button type="submit" class="button primary full">Verify code & activate account →</button>
+          </form>
+          <p class="footnote" id="enroll-footnote">The authenticator code rotates every 30 seconds.</p>
+        </section>
+        <section id="auth-backup" class="auth-stage" hidden>
+          <div class="step-tag">IMPORTANT · KEEP THESE SAFE</div><h2>Save your backup codes</h2>
+          <p class="muted">These one-time codes can replace an authenticator code if you lose your phone. They are shown <strong>only once</strong>. Store them privately, outside this laptop.</p>
+          <div id="backup-codes" class="backup-grid"></div>
+          <button type="button" id="download-backup" class="button secondary full">Download backup codes (.txt)</button>
+          <label class="check-row"><input id="backup-confirm" type="checkbox" /> I saved my backup codes somewhere safe.</label>
+          <button type="button" id="finish-setup" class="button primary full" disabled>Open my dashboard →</button>
+        </section>
+        <section id="auth-login" class="auth-stage" hidden>
+          <h2>Welcome back</h2><p class="muted" id="login-description">Sign in with your email and password.</p><p class="notice error" id="smtp-status" hidden></p>
+          <form id="login-form" class="form-stack">
+            <label>Email address<input id="login-email" required type="email" autocomplete="username" placeholder="you@example.com" /></label>
+            <label>Password<div class="input-combo"><input id="login-password" required type="password" autocomplete="current-password" placeholder="Enter your password" /><button type="button" class="input-addon" data-show="login-password" aria-label="Show or hide password">Show</button></div></label>
+            <button type="submit" class="button primary full" id="login-submit">Sign in securely →</button><button type="button" class="subtle-link" id="login-offline">Administrator: use offline authenticator / backup code</button>
+          </form>
+          <button type="button" id="go-signup" class="subtle-link">New here? Create a verified account</button>
+          <button type="button" id="go-email-recovery" class="subtle-link">Forgot your password? Recover by email</button>
+          <button type="button" id="go-recovery" class="subtle-link">Have offline backup codes?</button>
+        </section>
+        <section id="auth-otp" class="auth-stage" hidden>
+          <div class="step-tag">SECOND VERIFICATION STEP</div><h2>Confirm it’s you</h2>
+          <p class="muted" id="login-otp-help">Check your email for a six-digit code.</p>
+          <form id="login-otp-form" class="form-stack"><label>Verification code<input id="login-code" autocomplete="one-time-code" required placeholder="6 digits or backup code" /></label><button type="submit" class="button primary full">Verify & sign in →</button></form>
+          <button id="back-login" class="subtle-link" type="button">← Back to sign in</button>
+        </section>
+        <section id="auth-signup" class="auth-stage" hidden>
+          <h2>Create an account</h2>
+          <p class="muted">Enter your details. We will email a six-digit verification code to confirm that you own the address.</p>
+          <form id="signup-form" class="form-stack">
+            <label>Full name<input id="signup-name" required minlength="2" maxlength="80" autocomplete="name" /></label>
+            <label>Email address<input id="signup-email" required type="email" autocomplete="username" placeholder="you@example.com" /></label>
+            <label>Strong password (12+ characters)<input id="signup-password" type="password" required minlength="12" maxlength="128" autocomplete="new-password" /></label>
+            <span id="signup-strength" class="tiny muted">Password strength: enter a password</span>
+            <label>Confirm password<input id="signup-confirm" type="password" required minlength="12" maxlength="128" autocomplete="new-password" /></label>
+            <label class="check-row"><input id="signup-disclosure" type="checkbox" required /> I understand the workspace owner receives my name, email and registration/login timestamps as account activity notifications. Passwords and OTP codes are never included.</label>
+            <button type="submit" class="button primary full">Email my verification code →</button>
+          </form>
+          <button type="button" id="back-signup" class="subtle-link">← Back to sign in</button>
+        </section>
+        <section id="auth-signup-verify" class="auth-stage" hidden>
+          <div class="step-tag">EMAIL VERIFICATION</div><h2>Check your inbox</h2>
+          <p class="muted">Enter the six-digit verification code we sent to your email. The code expires after 10 minutes.</p>
+          <form id="signup-verify-form" class="form-stack">
+            <label>Six-digit email code<input id="signup-code" required type="text" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="one-time-code" placeholder="000000" /></label>
+            <button type="submit" class="button primary full">Verify email and create account →</button>
+          </form>
+          <button type="button" id="back-signup-verify" class="subtle-link">← Start registration again</button>
+        </section>
+        <section id="auth-email-recovery" class="auth-stage" hidden>
+          <h2>Reset password by email</h2>
+          <p class="muted">If you registered an account, we will email a recovery code.</p>
+          <form id="email-recovery-start-form" class="form-stack">
+            <label>Account email<input id="email-recovery-address" type="email" required autocomplete="username" /></label>
+            <button type="submit" class="button primary full">Send recovery code →</button>
+          </form>
+          <button type="button" id="back-email-recovery" class="subtle-link">← Back to login</button>
+        </section>
+        <section id="auth-email-recovery-verify" class="auth-stage" hidden>
+          <h2>Enter your recovery code</h2>
+          <form id="email-recovery-verify-form" class="form-stack">
+            <label>Email code<input id="email-recovery-code" type="text" inputmode="numeric" pattern="[0-9]{6}" required maxlength="6" /></label>
+            <label>New strong password<input id="email-recovery-password" type="password" required minlength="12" maxlength="128" autocomplete="new-password" /></label>
+            <button type="submit" class="button primary full">Set my new password →</button>
+          </form>
+          <button type="button" id="back-email-recovery-verify" class="subtle-link">← Start again</button>
+        </section>
+        <section id="auth-recovery" class="auth-stage" hidden>
+          <div class="step-tag">OFFLINE ACCOUNT RECOVERY</div><h2>Reset your password</h2><p class="muted">Use <strong>two different unused backup codes</strong> from account setup. This does not disable authenticator verification.</p>
+          <form id="recovery-form" class="form-stack">
+            <label>Email address<input id="recover-email" required type="email" autocomplete="username" placeholder="you@example.com" /></label>
+            <label>Backup code 1<input id="recover-code1" required placeholder="XXXXXX-XXXXXX" /></label>
+            <label>Backup code 2<input id="recover-code2" required placeholder="XXXXXX-XXXXXX" /></label>
+            <label>New strong password<input id="recover-password" required type="password" minlength="12" maxlength="128" autocomplete="new-password" placeholder="12+ characters" /></label>
+            <button type="submit" class="button primary full">Reset password →</button>
+          </form><button id="back-recovery" class="subtle-link" type="button">← Back to sign in</button>
+        </section>
+      </div>
+      <p class="auth-footer">Local-first prototype · Passwords and scan data stay on this laptop · Verification and activity notices use email when configured</p>
+    </section>
+  </main>
+
+  <div id="workspace" class="workspace" hidden>
+    <aside class="sidebar" id="sidebar">
+      <div class="side-header brand"><span class="brand-mark">⬡</span><span>CSCC <span class="brand-version">v6</span><small>CLOUD SECURITY COMMAND CENTER</small></span></div>
+      <div class="side-group-title">SECURITY WORKSPACE</div>
+      <nav aria-label="Main navigation" class="side-nav">
+        <button class="nav-item active" data-view="overview"><span class="nav-symbol">▦</span> Overview</button>
+        <button class="nav-item" data-view="scan"><span class="nav-symbol">⌕</span> Scan Center</button>
+        <button class="nav-item" data-view="findings"><span class="nav-symbol">◇</span> Risks &amp; Fixes <span id="nav-count" class="nav-counter">0</span></button>
+        <button class="nav-item" data-view="activity"><span class="nav-symbol">▤</span> Reports &amp; History</button>
+      </nav>
+      <nav class="side-nav side-nav-secondary"><button class="nav-item" data-view="settings"><span class="nav-symbol">⚙</span> Settings</button><button class="nav-item" data-view="help"><span class="nav-symbol">?</span> How it works</button></nav>
+      <div class="side-bottom-card"><span class="connection-dot"></span><strong>LOCAL-FIRST STORAGE</strong><small>SQLite · Saved on your laptop</small><span>v6 · No Manus required</span></div>
+    </aside>
+    <div class="body-wrap">
+      <header class="topbar"><button id="menu-toggle" class="menu-toggle" type="button" aria-label="Toggle menu">☰</button><div class="topbar-title"><strong id="page-title">Overview</strong><span id="page-subtitle">Your local security workspace</span></div><div class="topbar-actions"><button type="button" class="button primary top-scan" data-open="scan">▶ Run Security Scan</button><span class="status-chip"><span class="connection-dot"></span> SQLITE LOCAL</span><button type="button" id="theme-toggle" class="icon-button" title="Toggle appearance" aria-label="Toggle appearance">◐</button><span class="avatar" id="user-avatar">S</span><button type="button" class="button secondary small" id="logout">Sign out</button></div></header>
+      <div class="content">
+        <div class="data-banner"><strong>SAFE LEARNING MODE</strong><span>Results are local pattern checks or labeled training examples — <b>not</b> live AWS, Docker, or Kubernetes telemetry.</span></div>
+        <section id="view-overview" class="view">
+          <div id="full-overview" class="full-overview" aria-label="Current project security dashboard">
+            <div class="panel">Loading your local security workspace…</div>
+          </div>
+          <!-- Keep legacy data bindings for compatibility with the existing v3/v4 dashboard code. -->
+          <div hidden aria-hidden="true"><span id="metric-total"></span><span id="metric-open"></span><span id="metric-critical"></span><span id="metric-resolved"></span><div id="overview-activity"></div><button id="load-demo" type="button">Load guided demo</button></div>
+        </section>
+        <section id="view-scan" class="view" hidden>
+          <div class="page-head"><div><span class="eyebrow accent">LOCAL ANALYSIS</span><h1>Scan Center</h1><p>Find common risky patterns in configuration text, without running it or sending it anywhere.</p></div></div>
+          <div class="two-columns scan-columns"><section class="panel"><div class="section-heading"><span class="round-icon">⌕</span><div><h2>Configuration checker</h2><p>Works offline · Maximum 50,000 characters</p></div></div>
+            <form id="scan-form" class="form-stack"><label>Scan name<input id="scan-name" required minlength="2" maxlength="80" value="My local configuration" /></label><label>Paste your configuration<textarea id="scan-text" required minlength="5" maxlength="50000" spellcheck="false" placeholder="# Paste a Terraform, IAM, YAML or text configuration here..."></textarea></label><div class="button-row"><button type="button" id="insert-sample" class="button secondary">Insert practice example</button><button type="submit" class="button primary">Analyze locally →</button></div></form><p class="footnote">This scanner is a limited rule-based prototype, not a full vulnerability scanner. It does not upload or execute pasted text and does not store its raw content.</p>
+          </section><section class="panel learning-panel"><h2>What can it detect?</h2><p class="muted">Examples of configurations that deserve a closer look:</p><div class="learn-row"><span>01</span><div><strong>Exposed management ports</strong><p>SSH or RDP access allowed from anywhere</p></div></div><div class="learn-row"><span>02</span><div><strong>Overly broad access</strong><p>Wildcard IAM actions and resources</p></div></div><div class="learn-row"><span>03</span><div><strong>Privileged containers</strong><p>Containers with elevated host privileges</p></div></div><div class="learn-row"><span>04</span><div><strong>Configuration hygiene</strong><p>Potential hard-coded secrets, public buckets, legacy TLS</p></div></div><div class="explain-box"><strong>Try it:</strong> Load the example, click Analyze locally, then visit Findings to see explanations and mark issues resolved.</div></section></div>
+          <div id="scan-results" class="notice success" hidden></div>
+        </section>
+        <section id="view-findings" class="view" hidden><div class="page-head"><div><span class="eyebrow accent">ACTIONABLE SECURITY</span><h1>Risks &amp; Fixes</h1><p>Each finding explains the risk and a suggested next step. Status updates are saved locally.</p></div><a class="button secondary" href="/api/report.csv" download="cscc-findings.csv">Export CSV ↧</a></div><div class="panel"><div class="filter-row"><input id="findings-search" placeholder="Search findings, categories, sources..." aria-label="Search findings" /><select id="findings-filter" aria-label="Filter by status"><option value="all">All statuses</option><option value="open">Open</option><option value="investigating">Investigating</option><option value="resolved">Resolved</option></select><span id="findings-count" class="muted tiny"></span></div><div id="findings-list" class="findings-list"></div></div></section>
+        <section id="view-activity" class="view" hidden><div class="page-head"><div><span class="eyebrow accent">REPORTS &amp; HISTORY</span><h1>Reports &amp; History</h1><p>Export the selected project's findings and see local scan and account history.</p></div><div class="v6-report-actions"><a id="v6-report-download" class="button primary" href="/api/report.csv" download="cscc-findings.csv">↓ Export findings CSV</a><button type="button" class="button secondary" data-open="monitoring">View scan trends</button></div></div><div class="two-columns"><section class="panel"><h2>Security activity</h2><div id="audit-list" class="audit-list"></div></section><section class="panel"><h2>Completed scans</h2><div id="scans-list" class="audit-list"></div></section></div></section>
+        <section id="view-settings" class="view" hidden><div class="page-head"><div><span class="eyebrow accent">LOCAL ACCOUNT PROTECTION</span><h1>Settings & security</h1><p>Protect your account and manage local security settings.</p></div></div><div class="two-columns"><section class="panel"><h2>Account information</h2><div class="settings-row"><span>Signed in as</span><strong id="settings-email">—</strong></div><div class="settings-row"><span>Access level</span><strong id="account-role">—</strong></div><div class="settings-row"><span>Verification</span><strong class="green-text">Strong password · verified registration</strong></div><div class="settings-row"><span>Session duration</span><strong>8 hours</strong></div><button id="revoke-sessions" class="button danger full">End all sessions</button><button id="clear-demo" class="button secondary full" style="margin-top:10px">Clear training examples</button></section><section class="panel"><h2>Change account password</h2><p class="muted">To change your password, request an email code (or use a TOTP code when configured). All sessions will be signed out.</p><form id="change-password-form" class="form-stack"><label>Current password<input id="current-password" required type="password" autocomplete="current-password" /></label><label>New strong password<input id="new-password" required type="password" minlength="12" maxlength="128" autocomplete="new-password" /></label><button type="button" id="send-change-code" class="button secondary full">Email me a password-change code</button><label>Email verification or authenticator code<input id="change-code" required autocomplete="one-time-code" /></label><button class="button primary full" type="submit">Update password securely</button></form></section></div><section class="panel"><h2>What this prototype can and cannot do</h2><p class="muted">No live cloud scanning or automatic remediation is active. Email delivery and owner alerts work only when SMTP is configured and the internet is available; other account records and scan data remain local. Back up the SQLite data directory and recovery codes privately.</p></section><section class="panel" id="admin-users-panel" hidden><h2>Registered users and owner notifications</h2><p class="muted">Only workspace administrators can view this account list. Notification emails contain names, addresses, event types, and timestamps, never passwords or codes.</p><div class="button-row"><button class="button secondary" type="button" id="refresh-admin-users">Refresh user list</button><button class="button primary" type="button" id="test-admin-email">Send test email to user & admin</button></div><p class="footnote">The test sends a message to your administrator email and this account email. It will report an error if Gmail rejects the SMTP credentials.</p><div id="admin-users-list" class="activity-list"></div><h3>Recent email notifications</h3><div id="admin-notice-list" class="activity-list"></div></section></section>
+        <section id="view-help" class="view" hidden><div class="page-head"><div><span class="eyebrow accent">BEGINNER'S GUIDE</span><h1>Getting started</h1><p>A quick explanation of the important ideas in this project.</p></div></div><div class="two-columns"><section class="panel"><h2>What this project does</h2><p class="muted">Cloud Security Command Center demonstrates how an organization might review security risks. In this offline prototype, you paste example configuration text and the scanner looks for known unsafe patterns. Findings are stored in your local SQLite database.</p><div class="learn-row"><span>1</span><div><strong>Login securely</strong><p>Use a strong password. Email is verified when registering; sign-in can use one step or optional OTP via configuration.</p></div></div><div class="learn-row"><span>2</span><div><strong>Run an offline scan</strong><p>Paste configuration text in Scan Lab, or use a practice example.</p></div></div><div class="learn-row"><span>3</span><div><strong>Understand findings</strong><p>A finding is a possible weakness. Read the explanation and recommendation.</p></div></div><div class="learn-row"><span>4</span><div><strong>Track progress</strong><p>Change the finding’s status and export your report.</p></div></div></section><section class="panel"><h2>Common questions</h2><details open><summary>Does it need AWS, GCP or Manus?</summary><p>The dashboard and scanner run locally without cloud accounts. Sending email OTP and owner alerts requires a configured SMTP account and internet access.</p></details><details><summary>Is it a full security scanner?</summary><p>No. It matches a limited collection of text patterns. It cannot verify actual cloud account security or scan running containers.</p></details><details><summary>Where is my data stored?</summary><p>In <code>data/command-center.sqlite</code> alongside the project, plus related SQLite journal files.</p></details><details><summary>What if I lose my authenticator?</summary><p>Use an unused backup code during login. For password recovery, two different unused backup codes are required. If you lose all recovery options, there is no secure automatic reset.</p></details><details><summary>Does resolving a finding fix a server?</summary><p>No. Status changes reflect manual tracking only. Make the recommended change to the real configuration separately.</p></details></section></div></section>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

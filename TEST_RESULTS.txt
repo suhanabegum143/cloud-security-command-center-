@@ -1,0 +1,14 @@
+CSCC v6 final test record
+
+1. npm test: 3 of 3 suites passed.
+   - Local authentication, TOTP enrollment and session workflow.
+   - Local scanner and security checks.
+   - Project boundaries, demo data, imports and local policy APIs.
+2. Node syntax: server.mjs, dashboard.mjs, email.mjs, public/app.js and public/full-dashboard.js parse successfully.
+3. Dashboard UI: mocked browser DOM rendering at 1440x900 produced correct Example Company counts 8 / 9 / 4 / 3, severity chart bars and no uncaught JS errors. Visual preview is a mocked-data screenshot, not a live SMTP test.
+4. Source-file preservation check versus v5: email.mjs, security.mjs, dashboard.mjs and public/app.js are byte-identical. In server.mjs, only the startup banner string changed.
+5. Authentication markup in public/index.html is unchanged. No SMTP secrets or SQLite user database are included in the v6 archive.
+6. Actual email sending via Gmail was not tested here. It requires copying the user's working .env and verifying delivery on their laptop.
+7. Live end-to-end browser access to localhost is blocked in this environment; API tests and mock browser-rendering passed.
+
+Limitations: This remains a local-first educational prototype. Scanner findings can be generated or imported; live cloud scanning and automatic remediation are not present. Training data is fictional.
